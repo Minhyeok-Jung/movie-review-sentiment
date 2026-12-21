@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>영화 리뷰 감성 분석</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <p class="eyebrow">FastAPI · scikit-learn · NSMC</p>
+      <h1>🎬 영화 리뷰 감성 분석</h1>
+      <p class="sub">영화 리뷰를 입력하면 네이버 영화 리뷰 20만 건으로 학습한 모델이 긍정인지 부정인지 판단합니다.</p>
+    </header>
+
+    <section class="card">
+      <label for="review" class="label">리뷰 입력</label>
+      <textarea id="review" maxlength="500" placeholder="예) 스토리는 뻔했지만 배우들 연기가 좋아서 끝까지 재밌게 봤어요"></textarea>
+      <div class="meta"><span id="count">0 / 500</span><span class="hint">Ctrl + Enter로 분석</span></div>
+      <div class="examples">
+        <span>예시:</span>
+        <button class="chip" type="button">인생 영화 등극! 두 번 봐도 눈물 남</button>
+        <button class="chip" type="button">돈 주고 보기 아까운 시간 낭비</button>
+        <button class="chip" type="button">그냥 그랬어요 기대보다는 별로</button>
+      </div>
+      <button id="analyze" class="btn" disabled>분석하기</button>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <section id="result" class="card" hidden>
+      <div class="result-head">
+        <h2>분석 결과</h2>
+        <span id="label" class="verdict"></span>
+      </div>
+      <div class="bar"><div id="bar-pos" class="bar-pos"></div></div>
+      <div class="bar-legend"><span id="pos-txt"></span><span id="neg-txt"></span></div>
+      <div class="phrases">
+        <div><h3>긍정에 영향을 준 표현</h3><div id="pp" class="tags pos"></div></div>
+        <div><h3>부정에 영향을 준 표현</h3><div id="np" class="tags neg"></div></div>
+      </div>
+    </section>
+
+    <section id="history-sec" class="card" hidden>
+      <h2>최근 분석</h2>
+      <ul id="history"></ul>
+    </section>
+
+    <footer id="model-info" class="footer">모델 정보를 불러오는 중...</footer>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
