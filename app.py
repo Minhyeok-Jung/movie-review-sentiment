@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -16,8 +17,10 @@ MODEL_PATH = BASE_DIR / "models" / "sentiment.joblib"
 METRICS_PATH = BASE_DIR / "models" / "metrics.json"
 STATIC_DIR = BASE_DIR / "static"
 MAX_CHARS = 500
+APP_VERSION = os.getenv("APP_VERSION", "dev")
+GIT_SHA = os.getenv("GIT_SHA", "local")
 
-app = FastAPI(title="Movie Review Sentiment Analyzer")
+app = FastAPI(title="Movie Review Sentiment Analyzer", version=APP_VERSION)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 _model = None
@@ -63,14 +66,17 @@ def index():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": MODEL_PATH.exists()}
+    return {"status": "ok", "model_loaded": MODEL_PATH.exists(),
+            "version": APP_VERSION, "commit": GIT_SHA}
 
 
 @app.get("/api/model-info")
 def model_info():
     if not METRICS_PATH.exists():
         raise HTTPException(503, "모델 정보가 없습니다. 'python scripts/train.py'를 먼저 실행하세요.")
-    return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    info = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    info["version"] = APP_VERSION
+    return info
 
 
 @app.post("/api/predict")

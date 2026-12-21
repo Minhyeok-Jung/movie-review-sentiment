@@ -91,3 +91,21 @@ NSMC 테스트셋(약 5만 건) 기준 정확도 약 86.7%. 반어법이나 맥�
 ## 데이터 출처
 
 Naver Sentiment Movie Corpus — https://github.com/e9t/nsmc (CC0 1.0)
+
+## Docker CI/CD (HW3)
+
+`main`에 push하면 다음이 자동으로 진행됩니다.
+
+```
+push → [CI] 학습·테스트 → Docker 이미지 빌드 → Docker Hub 업로드
+     → [Deploy] 내 PC(Self-hosted Runner)에서 이미지 pull → 컨테이너 교체 → /health 확인
+```
+
+- `.github/workflows/ci.yml`: 테스트가 통과해야만 이미지를 빌드해서 `<DockerHub ID>/movie-review-sentiment` 로 올립니다 (`latest`, 버전, 커밋 SHA 태그).
+- `.github/workflows/deploy.yml`: CI가 성공하면 Windows Self-hosted Runner에서 해당 커밋 이미지로 컨테이너를 교체합니다.
+- 필요한 GitHub Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`
+- 이미지는 빌드할 때 모델을 학습해서 포함하므로, 컨테이너만 띄우면 바로 동작합니다.
+- `/health` 에서 배포된 버전(`VERSION` 파일)과 커밋을 확인할 수 있습니다.
+- `scripts/watch.ps1`: 재배포하는 동안 API를 계속 호출해서 성공/실패 횟수와 버전 변화를 기록합니다.
+
+직접 실행: `docker run -d -p 8000:8000 <DockerHub ID>/movie-review-sentiment:latest`

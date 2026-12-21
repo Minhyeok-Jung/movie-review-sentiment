@@ -1,0 +1,68 @@
+name: Deploy to local (self-hosted runner)
+
+# CI가 Docker Hub에 이미지를 올리는 데 성공하면, 내 PC(Self-hosted Runner)에서
+# 이번 커밋의 이미지를 받아 기존 컨테이너를 교체한다.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: [self-hosted, Windows]
+    env:
+      CONTAINER: movie-review-sentiment
+      PORT: "8000"
+      # workflow_run 이면 CI가 빌드한 커밋, 수동 실행이면 latest
+      TAG: ${{ github.event.workflow_run.head_sha || 'latest' }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Check Docker is running
+        run: docker version
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Pull new image
+        run: |
+          docker pull "${{ secrets.DOCKERHUB_USERNAME }}/movie-review-sentiment:$env:TAG"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Replace running container
+        run: |
+          $old = docker ps -aq --filter "name=^$env:CONTAINER$"
+          if ($old) { docker rm -f $env:CONTAINER | Out-Null }
+          docker run -d --name $env:CONTAINER --restart unless-stopped `
+            -p "$($env:PORT):8000" "${{ secrets.DOCKERHUB_USERNAME }}/movie-review-sentiment:$env:TAG"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verify service
+        run: |
+          $url = "http://127.0.0.1:$env:PORT/health"
+          for ($i = 1; $i -le 30; $i++) {
+            try {
+              $r = Invoke-RestMethod -Uri $url -TimeoutSec 3
+              if ($r.model_loaded) {
+                Write-Host "Service is up: version $($r.version), commit $($r.commit)"
+                "### Deployed movie-review-sentiment v$($r.version)`n- URL: http://127.0.0.1:$env:PORT/`n- Commit: $($r.commit)" |
+                  Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+                exit 0
+              }
+            } catch { }
+            Start-Sleep -Seconds 2
+          }
+          docker logs $env:CONTAINER
+          Write-Error "Service did not become healthy"
+          exit 1
+
+      - name: Remove dangling images
+        if: always()
+        run: docker image prune -f
