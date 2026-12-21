@@ -63,8 +63,8 @@ def main() -> None:
     print(f"train={len(x_train):,}  test={len(x_test):,}")
 
     model = Pipeline([
-        ("tfidf", TfidfVectorizer(analyzer="char_wb", ngram_range=(1, 3),
-                                  min_df=2, sublinear_tf=True, max_features=300_000)),
+        ("tfidf", TfidfVectorizer(analyzer="char_wb", ngram_range=(1, 4),
+                                  min_df=2, sublinear_tf=True, max_features=500_000)),
         ("clf", LogisticRegression(max_iter=1000)),
     ])
     start = time.time()
@@ -80,7 +80,7 @@ def main() -> None:
         "train_seconds": round(elapsed, 1),
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "dataset": "NSMC (Naver Sentiment Movie Corpus)",
-        "algorithm": "char n-gram TF-IDF + Logistic Regression",
+        "algorithm": "char 1-4gram TF-IDF + Logistic Regression (v1.1.0)",
     }
     MODEL_DIR.mkdir(exist_ok=True)
     joblib.dump(model, MODEL_DIR / "sentiment.joblib", compress=3)
